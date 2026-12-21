@@ -1,0 +1,38 @@
+name: Update Google IPv4 CIDR
+
+on:
+  schedule:
+    - cron: "20 2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update-prefixes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+
+      - name: Fetch and filter IPv4 prefixes (Google goog.json)
+        run: |
+          set -euo pipefail
+          curl -fsSL --max-time 30 "https://www.gstatic.com/ipranges/goog.json" \
+            | jq -r '.prefixes[].ipv4Prefix // empty' \
+            | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$' \
+            | sort -u -t . -k 1,1n -k 2,2n -k 3,3n -k 4,4n > google-ipv4-prefix.txt
+          test -s google-ipv4-prefix.txt
+
+      - name: Commit if changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add google-ipv4-prefix.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update google-ipv4-prefix.txt"
+            git push
+          else
+            echo "NO_CHANGE: google-ipv4-prefix.txt"
+          fi
