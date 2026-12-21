@@ -1,0 +1,34 @@
+name: Update WhatsApp/Meta IPv4 CIDR
+
+on:
+  schedule:
+    - cron: "15 2 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  update-prefixes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Fetch and filter IPv4 prefixes (AS32934)
+        run: |
+          curl -fsSL "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32934" \
+            | jq -r '.data.prefixes[].prefix' \
+            | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$' \
+            | sort -u -t . -k 1,1n -k 2,2n -k 3,3n -k 4,4n > whatsapp-ipv4-prefix.txt
+          test -s whatsapp-ipv4-prefix.txt
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- whatsapp-ipv4-prefix.txt; then
+            git add whatsapp-ipv4-prefix.txt
+            git commit -m "chore: update whatsapp-ipv4-prefix.txt"
+            git push
+          fi
