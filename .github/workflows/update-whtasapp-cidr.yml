@@ -13,11 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Fetch and filter IPv4 prefixes (AS32934)
         run: |
-          curl -fsSL "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32934" \
+          set -euo pipefail
+          curl -fsSL --max-time 30 "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS32934" \
             | jq -r '.data.prefixes[].prefix' \
             | grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$' \
             | sort -u -t . -k 1,1n -k 2,2n -k 3,3n -k 4,4n > whatsapp-ipv4-prefix.txt
@@ -25,10 +26,13 @@ jobs:
 
       - name: Commit if changed
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- whatsapp-ipv4-prefix.txt; then
-            git add whatsapp-ipv4-prefix.txt
+          git add whatsapp-ipv4-prefix.txt
+          if ! git diff --cached --quiet; then
             git commit -m "chore: update whatsapp-ipv4-prefix.txt"
             git push
+          else
+            echo "NO_CHANGE: whatsapp-ipv4-prefix.txt"
           fi
