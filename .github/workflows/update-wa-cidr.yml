@@ -23,12 +23,12 @@ jobs:
             | sort -u -t . -k 1,1n -k 2,2n -k 3,3n -k 4,4n > whatsapp-ipv4-prefix.txt
           test -s whatsapp-ipv4-prefix.txt
 
-      - name: Commit if changed
+            - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- whatsapp-ipv4-prefix.txt; then
-            git add whatsapp-ipv4-prefix.txt
+          git add whatsapp-ipv4-prefix.txt
+          if ! git diff --cached --quiet; then
             git commit -m "chore: update whatsapp-ipv4-prefix.txt"
             git push
           fi
